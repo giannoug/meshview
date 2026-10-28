@@ -31,12 +31,19 @@ Response Example
       "role": "client",
       "last_lat": 377749000,
       "last_long": -1224194000,
+      "last_altitude": 125,
       "channel": "main",
       "last_seen_us": 1736370123456789
     }
   ]
 }
 ```
+
+`last_altitude` is the latest reported altitude in meters above sea level, or `null`
+when unknown. It updates with valid node locations from position packets and map reports.
+Position packets without altitude preserve the previous value. Map reports lack altitude
+field presence, so zero values in map reports also preserve the previous value.
+Existing nodes receive altitude as new reports arrive.
 
 ---
 
