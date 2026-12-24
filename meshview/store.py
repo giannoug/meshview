@@ -12,6 +12,10 @@ logger = logging.getLogger(__name__)
 
 BROADCAST_NODE_ID = 0xFFFFFFFF
 
+# A payload search cannot use an index: it reads every packet in its time range. Look back
+# only this far, so that text matching nothing does not read the whole table.
+CONTAINS_WINDOW = timedelta(hours=24)
+
 
 async def get_node(node_id):
     async with database.async_session() as session:
@@ -70,6 +74,10 @@ async def get_packets(
 
         # Case-insensitive substring search on payload (BLOB → TEXT)
         if contains:
+            window_start = datetime.now(timezone.utc) - CONTAINS_WINDOW  # noqa: UP017
+            conditions.append(
+                models.Packet.import_time_us > int(window_start.timestamp() * 1_000_000)
+            )
             contains_lower = f"%{contains.lower()}%"
             payload_text = cast(models.Packet.payload, Text)
             conditions.append(func.lower(payload_text).like(contains_lower))

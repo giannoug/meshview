@@ -57,7 +57,7 @@ Query Parameters
 - `limit` (optional, int): Max packets to return, clamped 1-1000. Default: `50`.
 - `since` (optional, int): Only packets imported after this microsecond timestamp.
 - `portnum` (optional, int): Filter by port number.
-- `contains` (optional, string): Payload substring filter.
+- `contains` (optional, string): Payload substring filter. Without `portnum=1` it searches only the last 24 hours, because the search cannot use an index.
 - `from_node_id` (optional, int): Filter by sender node ID.
 - `to_node_id` (optional, int): Filter by recipient node ID.
 - `node_id` (optional, int): Legacy filter matching either from or to node ID.
