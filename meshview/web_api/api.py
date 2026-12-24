@@ -776,7 +776,8 @@ async def api_config(request):
             "message": get_str(site, "message", ""),
             "starting": get_str(site, "starting", "/chat"),
             "nodes": get_bool(site, "nodes", True),
-            "chat": get_bool(site, "chat", True),
+            # The option is documented as "conversations"; older configs may say "chat".
+            "chat": get_bool(site, "conversations", get_bool(site, "chat", True)),
             "everything": get_bool(site, "everything", True),
             "graphs": get_bool(site, "graphs", True),
             "stats": get_bool(site, "stats", True),
@@ -793,7 +794,10 @@ async def api_config(request):
                 for channel, color in CONFIG.get("map_channel_colors", {}).items()
                 if re.fullmatch(r"#[0-9a-fA-F]{6}", color.strip())
             },
-            "firehose_interval": get_int(site, "firehose_interval", 3),
+            # Sample configs up to 3.0.9.1 spelled it "firehose_interal".
+            "firehose_interval": get_int(
+                site, "firehose_interval", get_int(site, "firehose_interal", 3)
+            ),
             "weekly_net_message": get_str(
                 site, "weekly_net_message", "Weekly Mesh check-in message."
             ),

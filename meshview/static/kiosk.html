@@ -56,7 +56,7 @@ body { margin: 0; font-family: monospace; background: #121212; color: #eee; }
         config = await res.json();
     } catch(err){ console.error('Failed to load config', err); }
 
-    const mapInterval = Number(config.site?.map_interval) || 3;
+    const mapInterval = Number(config.site?.map_interval ?? 3);
     const bayAreaBounds = [
         [Number(config.site?.map_top_left_lat), Number(config.site?.map_top_left_lon)],
         [Number(config.site?.map_bottom_right_lat), Number(config.site?.map_bottom_right_lon)]
