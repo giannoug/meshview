@@ -73,8 +73,9 @@ def _parse_secondary_keys():
     else:
         values = [raw_value]
 
+    # Log a key's position, never the key itself.
     keys = []
-    for value in values:
+    for position, value in enumerate(values, start=1):
         cleaned = _strip_quotes(str(value).strip())
         if not cleaned:
             continue
@@ -82,21 +83,22 @@ def _parse_secondary_keys():
         try:
             key = base64.b64decode(cleaned)
         except (TypeError, ValueError):
-            logger.warning("Invalid base64 key in mqtt.secondary_keys: %s", value)
+            logger.warning("Invalid base64 key in mqtt.secondary_keys, at position %d", position)
             continue
 
         if len(key) == 1:
             if key[0] == 0:
                 logger.warning(
-                    "Skipping PSK %s in mqtt.secondary_keys: index 0 means no encryption", value
+                    "Skipping key %d in mqtt.secondary_keys: PSK index 0 means no encryption",
+                    position,
                 )
                 continue
             key = _expand_short_psk(key[0])
 
         if len(key) not in VALID_KEY_LENGTHS:
             logger.error(
-                "Skipping key %s in mqtt.secondary_keys: decoded to %d bytes, expected 16 or 32",
-                value,
+                "Skipping key %d in mqtt.secondary_keys: decoded to %d bytes, expected 16 or 32",
+                position,
                 len(key),
             )
             continue
@@ -108,11 +110,7 @@ def _parse_secondary_keys():
 SKIP_NODE_IDS = _parse_skip_node_ids()
 SECONDARY_KEYS = _parse_secondary_keys()
 
-logger.info("Primary key: %s", PRIMARY_KEY)
-if SECONDARY_KEYS:
-    logger.info("Secondary keys: %s", SECONDARY_KEYS)
-else:
-    logger.info("Secondary keys: []")
+logger.info("Primary key: Meshtastic default; secondary keys loaded: %d", len(SECONDARY_KEYS))
 
 
 # Thank you to "Robert Grizzell" for the decryption code!
