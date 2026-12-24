@@ -205,7 +205,8 @@ body { margin: 0; font-family: monospace; background: #121212; color: #eee; }
     }
 
     async function fetchNewPackets(){
-        if (!lastImportTimeUs) return;
+        // The first request failed or found no packets: ask again.
+        if (!lastImportTimeUs) return fetchLatestPacket();
 
         try{
             const res = await fetch(`/api/packets?since=${lastImportTimeUs}`);

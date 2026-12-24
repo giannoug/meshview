@@ -391,7 +391,10 @@ function getNodeLatLng(n){
 
 function fetchLatestPacket(){
     fetch(`/api/packets?limit=1`)
-      .then(r=>r.json())
+      .then(r=>{
+          if(!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json();
+      })
       .then(data=>{
           lastImportTime=data.packets?.[0]?.import_time_us||0;
       })
@@ -400,7 +403,8 @@ function fetchLatestPacket(){
 
 function fetchNewPackets(){
     if(mapInterval <= 0) return;
-    if(lastImportTime===null) return;
+    // The first request failed or is still running: ask again.
+    if(lastImportTime===null) return fetchLatestPacket();
 
     const url = new URL(`/api/packets`, window.location.origin);
     url.searchParams.set("since", lastImportTime);
