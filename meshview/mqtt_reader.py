@@ -128,9 +128,13 @@ def decrypt(packet, key):
     try:
         data = Data()
         data.ParseFromString(raw_proto)
-        packet.decoded.CopyFrom(data)
     except DecodeError:
         return False
+    # AES-CTR has no authentication: a wrong key can still give valid protobuf with only
+    # unknown fields. Leave the packet encrypted so the next key is tried.
+    if data.portnum == 0:
+        return False
+    packet.decoded.CopyFrom(data)
     return True
 
 
@@ -166,8 +170,7 @@ async def get_topic_envelopes(mqtt_server, mqtt_port, topics, mqtt_user, mqtt_pa
                     for key in keyring:
                         if decrypt(envelope.packet, key):
                             break
-                    if not envelope.packet.decoded:
-                        continue
+                    # A packet that no key opens is still yielded, so it is stored and shown.
 
                     # Skip packets from configured node IDs
                     if getattr(envelope.packet, "from", None) in SKIP_NODE_IDS:
