@@ -146,6 +146,11 @@ Response Example (`node` totals)
 ### GET `/api/stats/count`
 Returns total packet counts, optionally filtered.
 
+Unfiltered totals are cached for five minutes by default (`stats_cache_seconds` under
+`[server]`). The first request after that starts a background refresh, and requests keep
+receiving the previous totals until it succeeds. If the initial count fails, the endpoint
+returns HTTP 503 with a `Retry-After` header until another attempt is allowed.
+
 Query Parameters
 - `packet_id` (optional, int): Filter packet_seen by packet ID.
 - `period_type` (optional, string): `hour` or `day`.

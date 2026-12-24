@@ -7,6 +7,7 @@ import logging
 import math
 import os
 import re
+import time
 
 from aiohttp import web
 from sqlalchemy import func, select
@@ -14,7 +15,7 @@ from sqlalchemy import func, select
 from meshtastic.protobuf.portnums_pb2 import PortNum
 from meshview import database, decode_payload, store, traceroute
 from meshview.__version__ import __version__, _git_revision_short, get_version_info
-from meshview.config import CONFIG
+from meshview.config import CONFIG, stats_cache_seconds
 from meshview.models import DailySnapshot, Node
 from meshview.models import Packet as PacketModel
 from meshview.models import PacketSeen as PacketSeenModel
@@ -533,6 +534,68 @@ async def api_stats(request):
     return web.json_response(stats)
 
 
+class TotalsCache:
+    """
+    Unfiltered packet totals, refreshed in the background once they are older than ttl.
+
+    Exact counts scan the whole packet and packet_seen tables, which takes seconds on large
+    MySQL/PostgreSQL databases, and the stats page asks for them on every page load.
+    Only the first request waits for a count; later ones get the last value straight away.
+    """
+
+    def __init__(self, ttl_seconds: float):
+        self.ttl_seconds = ttl_seconds
+        self.value = None
+        self.updated = 0.0
+        self.task = None
+        self.retry_at = 0.0
+        self.warned = False
+
+    async def get(self):
+        now = time.monotonic()
+        if self.value is None:
+            if now >= self.retry_at:
+                await asyncio.shield(self.start_refresh())
+            if self.value is None:
+                delay = max(1, math.ceil(self.retry_at - time.monotonic()))
+                raise web.HTTPServiceUnavailable(
+                    headers={"Retry-After": str(delay)},
+                    text=json.dumps({"error": "Packet totals temporarily unavailable"}),
+                    content_type="application/json",
+                )
+        elif now - self.updated >= self.ttl_seconds:
+            if not self.warned and now - self.updated >= 2 * self.ttl_seconds:
+                logger.warning(
+                    "Serving packet totals that are %.0f seconds old", now - self.updated
+                )
+                self.warned = True
+            if now >= self.retry_at:
+                self.start_refresh()
+        return self.value
+
+    def start_refresh(self):
+        # Startup and concurrent visitors share one database count.
+        if self.task is None or self.task.done():
+            self.task = asyncio.create_task(self._refresh())
+        return self.task
+
+    async def _refresh(self):
+        try:
+            total_packets = await store.get_total_packet_count()
+            total_seen = await store.get_total_packet_seen_count()
+        except Exception:
+            self.retry_at = time.monotonic() + 60
+            logger.exception("Refreshing packet totals failed. Waiting 60 seconds before retrying.")
+            return
+        self.value = {"total_packets": total_packets, "total_seen": total_seen}
+        self.updated = time.monotonic()
+        self.retry_at = 0.0
+        self.warned = False
+
+
+STATS_TOTALS = TotalsCache(ttl_seconds=stats_cache_seconds(CONFIG.get("server", {})))
+
+
 @routes.get("/api/stats/count")
 async def api_stats_count(request):
     """
@@ -582,9 +645,7 @@ async def api_stats_count(request):
     )
 
     if no_filters:
-        total_packets = await store.get_total_packet_count()
-        total_seen = await store.get_total_packet_seen_count()
-        return web.json_response({"total_packets": total_packets, "total_seen": total_seen})
+        return web.json_response(await STATS_TOTALS.get())
 
     # -------- Case 2: Apply filters → compute totals --------
     total_packets = await store.get_total_packet_count(

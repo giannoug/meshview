@@ -305,6 +305,9 @@ bind = *
 # Port to run the web server on.
 port = 8081
 
+# Lifetime of unfiltered packet totals in seconds (positive integer).
+stats_cache_seconds = 300
+
 # Path to TLS certificate (leave blank to disable HTTPS).
 tls_cert =
 

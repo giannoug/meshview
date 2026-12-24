@@ -166,7 +166,8 @@
     <span class="path">/api/stats/count</span>
     <p>
         Returns <b>total packets</b> and <b>total packet_seen entries</b>.
-        When no filters are provided, it returns global totals.
+        When no filters are provided, it returns global totals, which are cached
+        for five minutes by default.
         When filters are specified, they narrow the time, channel,
         direction, or specific packet.
     </p>
