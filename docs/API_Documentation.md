@@ -254,7 +254,8 @@ counts and are not automatically converted. Counts depend on the packet and obse
 history still retained at capture time.
 
 ### GET `/api/config`
-Returns a safe subset of server configuration.
+Returns the site configuration that the pages use. The MQTT broker, cleanup schedule,
+credentials and database connection string are not returned.
 
 `site.map_channel_colors` contains channel color overrides from the optional
 `[map_channel_colors]` INI section. Each entry is `channel = #RRGGBB`; invalid colors
@@ -296,17 +297,6 @@ Response Example
     "weekly_net_message": "Weekly Mesh check-in message.",
     "net_tag": "#BayMeshNet",
     "version": "3.0.0"
-  },
-  "mqtt": {
-    "server": "mqtt.example.com",
-    "topics": ["msh/region/#"]
-  },
-  "cleanup": {
-    "enabled": "false",
-    "days_to_keep": "14",
-    "hour": "2",
-    "minute": "0",
-    "vacuum": "false"
   }
 }
 ```
@@ -424,7 +414,9 @@ Response Example
 ## 10. Health API
 
 ### GET `/health`
-Returns service health and database status.
+Returns service health and database status. Server file paths are not reported: a
+backup is named by its file name only. Unreadable status files and failed cleanups or
+backups only report that they failed; the details go to the server logs.
 
 Response Example
 ```json
@@ -439,7 +431,6 @@ Response Example
     "scheduled_time": "02:00",
     "vacuum": false,
     "status": "ok",
-    "status_file": "dbcleanup.status.json",
     "last_run": {
       "status": "ok",
       "started_at": "2026-06-04T09:00:00+00:00",
@@ -459,17 +450,13 @@ Response Example
   },
   "backup": {
     "enabled": true,
-    "backup_dir": "./backups",
     "scheduled_time": "02:00",
     "status": "ok",
-    "status_file": "dbbackup.status.json",
     "last_run": {
       "status": "ok",
       "started_at": "2026-06-04T09:00:00+00:00",
       "completed_at": "2026-06-04T09:00:02+00:00",
-      "backup_dir": "./backups",
-      "database_path": "packets.db",
-      "backup_file": "backups/packets_backup_20260604_090000.db.gz",
+      "backup_file": "packets_backup_20260604_090000.db.gz",
       "original_size_bytes": 12939444,
       "compressed_size_bytes": 4211560,
       "compression_percent": 67.5,
